@@ -48,6 +48,20 @@
         }
       ],
       "expo-font",
+      [
+        "expo-media-library",
+        {
+          "savePhotosPermission": "Permitir salvar a imagem da conta na galeria.",
+          "isAccessMediaLocationEnabled": false
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#B9A4FF",
+          "defaultChannel": "orders"
+        }
+      ],
       "expo-image",
       "expo-status-bar",
       "expo-web-browser"
