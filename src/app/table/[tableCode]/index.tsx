@@ -95,7 +95,7 @@ export default function TableRoom() {
             })
 
          const session = await TableSessionService.get();
-         if (!session || !session.clientId) {
+         if (!session || !session.clientId || session.tableCode?.toUpperCase() !== String(tableCode).toUpperCase()) {
             router.replace({
                pathname: "/table/[tableCode]/clients/join",
                params: {

@@ -1,4 +1,5 @@
 import { useBaseStyle } from "@/contexts/StyleContext";
+import { useEffect, useState } from "react";
 import { Text, TextInput, View } from "react-native";
 import { SquareButton } from "./squareButton";
 
@@ -20,6 +21,13 @@ export function CustomNumberInput({
 
   const baseStyle = useBaseStyle();
 
+  // Texto livre enquanto digita (permite apagar tudo e digitar "1" antes de "15").
+  const [text, setText] = useState(String(value));
+
+  useEffect(() => {
+    setText(String(value));
+  }, [value]);
+
   function decrease() {
     if (value > min) {
       onChange(value - 1);
@@ -32,17 +40,27 @@ export function CustomNumberInput({
     }
   }
 
-  function handleChange(text: string) {
-    const number = Number(text);
+  function handleChange(input: string) {
+    const digits = input.replace(/\D/g, "");
+    setText(digits);
 
-    if (!isNaN(number)) {
-      onChange(
-        Math.min(
-          Math.max(number, min),
-          max
-        )
-      );
+    if (digits === "") {
+      return;
     }
+
+    const number = Math.min(Number(digits), max);
+
+    // Só informa o valor quando ele é válido; o resto é ajustado ao sair do campo.
+    if (number >= min) {
+      onChange(number);
+    }
+  }
+
+  function handleBlur() {
+    const number = text === "" ? min : Math.min(Math.max(Number(text), min), max);
+
+    setText(String(number));
+    onChange(number);
   }
 
   return (
@@ -60,11 +78,12 @@ export function CustomNumberInput({
         />
 
         <TextInput
-          value={String(value)}
+          value={text}
           onChangeText={handleChange}
+          onBlur={handleBlur}
           keyboardType="number-pad"
           style={baseStyle.style.numberInput}
-          maxLength={2}
+          maxLength={String(max).length}
         />
 
         <SquareButton

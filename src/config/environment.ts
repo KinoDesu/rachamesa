@@ -1,15 +1,6 @@
-const apiBaseUrl = process.env.EXPO_PUBLIC_API_BASE_URL;
-const appDeepLink = process.env.EXPO_PUBLIC_APP_DEEP_LINK;
-
-if (!apiBaseUrl) {
-  throw new Error("EXPO_PUBLIC_API_BASE_URL não configurada!");
-}
-
-if (!appDeepLink) {
-  throw new Error("EXPO_PUBLIC_APP_DEEP_LINK não configurada!");
-}
-
+// Não lança erro na importação: um build sem variáveis ainda abre o app e
+// mostra a mensagem amigável de api.ts ("app gerado sem o endereço da API").
 export const environment = {
-  apiBaseUrl,
-  appDeepLink,
+  apiBaseUrl: process.env.EXPO_PUBLIC_API_BASE_URL ?? "",
+  appDeepLink: process.env.EXPO_PUBLIC_APP_DEEP_LINK ?? "",
 };

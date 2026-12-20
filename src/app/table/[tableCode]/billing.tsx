@@ -81,7 +81,7 @@ export default function Billing() {
 
             const session = await TableSessionService.get();
 
-            if (!session?.clientId) {
+            if (!session?.clientId || session.tableCode?.toUpperCase() !== String(tableCode).toUpperCase()) {
                 router.replace(`/table/join?tableCode=${tableCode}`);
                 return;
             }

@@ -55,6 +55,14 @@ export default function createTable() {
             message: "Criando mesa"
          });
 
+         if (!environment.appDeepLink) {
+            showError(
+               ErrorEnum.ERROR.description,
+               "Este app foi gerado sem o endereço do link de convite."
+            );
+            return;
+         }
+
          const tableRequest: TableRegisterRequest = {
             tableName: tableName.trim(),
             clientQuantity: clientQuantity,
@@ -115,7 +123,7 @@ export default function createTable() {
                         placeholder="Seu nome"
                         placeholderTextColor={baseStyle.theme.inputPlaceHolder}
                         onChangeText={setClientName}
-                        maxLength={15}
+                        maxLength={50}
                      />
 
                      <TextInput
@@ -123,7 +131,7 @@ export default function createTable() {
                         placeholder="Nome da mesa"
                         placeholderTextColor={baseStyle.theme.inputPlaceHolder}
                         onChangeText={setTableName}
-                        maxLength={15}
+                        maxLength={50}
                      />
 
                      <CustomNumberInput
