@@ -90,7 +90,6 @@ src/
 
 No GitHub Actions, o workflow `.github/workflows/build-apk.yml` roda esse comando:
 
-- **Automático:** a cada push em `development` (merge de Pull Request). Não espera o build terminar; o link do build aparece no log e em expo.dev.
 - **Manual:** Actions → *Build APK* → *Run workflow*. Dá para escolher o ambiente e marcar *wait* para esperar o resultado.
 - **Requisito:** secret `EXPO_TOKEN` (expo.dev → Account settings → Access tokens → Settings → Secrets and variables → Actions no GitHub).
 
@@ -104,7 +103,7 @@ npm run build:web -- dev-web
 
 O ambiente `dev-web` (`.cd/dev-web/values-dev-web.yaml`) é o do servidor de testes. **Ajuste `APP_DEEP_LINK` para o endereço e a porta em que o site será servido** (o valor atual é um palpite).
 
-Sem rodar nada local: Actions → *Build Web* → *Run workflow*; ao final, baixe o artefato `web-<ambiente>`.
+Sem rodar nada local: Actions → *Web* → *Run workflow* com destino `artifact`; ao final, baixe o artefato `web-<ambiente>-web`.
 
 Para levar ao Raspberry:
 
@@ -117,10 +116,9 @@ Como servir (rotas e CORS) e o que falta para abrir ao público: [docs/conceito.
 
 ## Deploy do site na Vercel
 
-O workflow `.github/workflows/deploy-web-vercel.yml` gera o site (`npm run build:web -- <ambiente>-web`) e publica na Vercel:
+O workflow `.github/workflows/deploy-web.yml` (destino `vercel`) gera o site (`npm run build:web -- <ambiente>-web`) e publica na Vercel:
 
-- **Automático:** a cada push em `development` (merge de Pull Request ou commit direto), ambiente `dev`.
-- **Manual:** Actions → *Deploy Web (Vercel)* → *Run workflow*, escolhendo `dev` ou `prod`.
+- **Manual:** Actions → *Web* → *Run workflow*, escolhendo ambiente (`dev`/`prod`) e destino `vercel`.
 - **Valores:** `dev` usa `.cd/dev-web/values-dev-web.yaml`; `prod` usa `.cd/prod-web/values-prod-web.yaml` (crie esta pasta antes do primeiro deploy de prod).
 - **Projetos:** cada ambiente vai para o seu projeto na Vercel. Secrets: `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` (dev) e `VERCEL_PROJECT_ID_PROD` (prod). Os IDs ficam em `.vercel/project.json` depois de `npx vercel link`.
 - **Desconecte o Git no projeto da Vercel** (Settings → Git → Disconnect). Conectado, a Vercel faz um deploy a cada commit de qualquer branch, além deste workflow.
