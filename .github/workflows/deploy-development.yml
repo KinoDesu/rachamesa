@@ -1,9 +1,10 @@
 name: Deploy Frontend
 
+# Manual: Actions > Deploy Frontend > Run workflow (escolha a branch).
+# Publica o Metro no Raspberry de desenvolvimento. A validação de PR fica em ci.yml.
+
 on:
-  pull_request:
-    branches:
-      - development
+  workflow_dispatch:
 
 jobs:
   deploy:
