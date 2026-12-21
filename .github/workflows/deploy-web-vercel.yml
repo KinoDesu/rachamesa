@@ -2,9 +2,7 @@ name: Deploy Web (Vercel)
 
 # Gera o site (npm run build:web) e publica na Vercel.
 #
-# - Automático: a cada push em development (merge de Pull Request ou commit
-#   direto). Usa o ambiente "dev".
-# - Manual: Actions > Deploy Web (Vercel) > Run workflow, escolhendo dev ou prod.
+# Somente manual: Actions > Deploy Web (Vercel) > Run workflow, escolhendo dev ou prod.
 #
 # O ambiente escolhido define os valores usados no build:
 #   dev  -> .cd/dev-web/values-dev-web.yaml
@@ -22,9 +20,6 @@ name: Deploy Web (Vercel)
 # cada commit em qualquer branch, além deste workflow.
 
 on:
-  push:
-    branches:
-      - development
   workflow_dispatch:
     inputs:
       environment:

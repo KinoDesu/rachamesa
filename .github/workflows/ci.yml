@@ -1,0 +1,37 @@
+name: CI
+
+# Só valida o código em Pull Requests. Não publica nada.
+
+on:
+  pull_request:
+    branches:
+      - development
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      # O app lê EXPO_PUBLIC_* na hora do export; sem elas a validação falha.
+      - name: Load environment variables
+        run: node scripts/export-env.js dev
+
+      - name: Validate Expo project
+        run: npx expo export --platform web

@@ -2,15 +2,11 @@ name: Build APK
 
 # Gera o APK (EAS Build, perfil "preview") usando as variáveis de .cd/<ambiente>/values-<ambiente>.yaml.
 #
-# - Automático: a cada push na branch development (ou seja, a cada merge de Pull Request).
-# - Manual: Actions > Build APK > Run workflow.
+# Somente manual: Actions > Build APK > Run workflow.
 #
 # Requer o secret EXPO_TOKEN (expo.dev > Account settings > Access tokens).
 
 on:
-  push:
-    branches:
-      - development
   workflow_dispatch:
     inputs:
       environment:
