@@ -2,7 +2,7 @@ import { useBaseStyle } from "@/contexts/StyleContext";
 import { MaterialIcons } from "@expo/vector-icons";
 import { CameraView, useCameraPermissions } from "expo-camera";
 import { useIsFocused } from "expo-router";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Platform, Pressable, Text, View } from "react-native";
 import { SquareButton } from "./squareButton";
 
@@ -17,11 +17,13 @@ export function QRCodeScanner({ onRead }: QRCodeScannerProps) {
     const isFocused = useIsFocused();
 
     const [lastScannedData, setLastScannedData] = useState<string | null>(null);
+    const scannedRef = useRef(false);
 
     const baseStyle = useBaseStyle();
 
     useEffect(() => {
         if (isFocused) {
+            scannedRef.current = false;
             setLastScannedData(null);
         }
     }, [isFocused]);
@@ -77,10 +79,12 @@ export function QRCodeScanner({ onRead }: QRCodeScannerProps) {
                         barcodeTypes: ["qr"],
                     }}
                     onBarcodeScanned={({ data }) => {
-                        if (data === lastScannedData) {
+                        if (scannedRef.current || data === lastScannedData) {
                             return;
                         }
 
+                        // Trava imediatamente (o state só atualiza no próximo render).
+                        scannedRef.current = true;
                         setLastScannedData(data);
 
                         onRead(data);

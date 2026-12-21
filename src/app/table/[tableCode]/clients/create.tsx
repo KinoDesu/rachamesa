@@ -118,7 +118,7 @@ export default function registerClients() {
                                                         return names;
                                                     });
                                                 }}
-                                                maxLength={15}
+                                                maxLength={50}
                                             />
                                         )
                                     )}
@@ -127,8 +127,13 @@ export default function registerClients() {
                                 <ThemedButton
                                     title="Registrar clientes"
                                     onPress={async () => {
-                                        const hasEmptyName = clientNames.some(
-                                            (name) => !name || name.trim() === ""
+                                        // O array pode ter "buracos" se o usuário pulou campos.
+                                        const names = Array.from(
+                                            { length: Math.max(newClientQuantity, 0) },
+                                            (_, i) => clientNames[i] ?? ""
+                                        );
+                                        const hasEmptyName = names.some(
+                                            (name) => name.trim() === ""
                                         );
 
                                         if (hasEmptyName) {
@@ -151,16 +156,20 @@ export default function registerClients() {
                                                 throw new Error("Mesa sem identificador");
                                             }
 
-                                            for (const name of clientNames.slice(0, newClientQuantity)) {
+                                            for (const name of names) {
                                                 const request: ClientRegisterRequest = {
                                                     name: name.trim(),
                                                     clientId: null,
                                                 };
 
-                                                await ClientService.registerClient(
+                                                const created = await ClientService.registerClient(
                                                     request,
                                                     table.tableId
                                                 );
+
+                                                if (!created) {
+                                                    throw new Error("Cliente não foi cadastrado");
+                                                }
 
                                                 registered++;
                                             }

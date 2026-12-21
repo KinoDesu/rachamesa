@@ -188,6 +188,14 @@ export default function OrderForm({ mode }: OrderFormProps) {
             return;
         }
 
+        if (selectedClientIdList.length === 0) {
+            showError(
+                ErrorEnum.WARNING.description,
+                "Selecione ao menos um cliente para o pedido."
+            );
+            return;
+        }
+
         try {
             setLoading({
                 status: true,
@@ -212,7 +220,9 @@ export default function OrderForm({ mode }: OrderFormProps) {
                 table.tableId
             );
 
-            setSuccessOrder(order);
+            if (order) {
+                setSuccessOrder(order);
+            }
 
         } catch (error) {
             handleError(
@@ -258,7 +268,7 @@ export default function OrderForm({ mode }: OrderFormProps) {
                                     }
                                     value={itemName}
                                     onChangeText={setItemName}
-                                    maxLength={15}
+                                    maxLength={100}
                                 />
 
                                 <View
@@ -304,10 +314,15 @@ export default function OrderForm({ mode }: OrderFormProps) {
                                     selectedClientIds={selectedClientIdList}
                                     value={selectedClientId}
                                     onChange={(clientId) => {
-                                        setSelectedClientIdList((current) => [
-                                            ...current,
-                                            clientId,
-                                        ]);
+                                        if (!clientId) {
+                                            return;
+                                        }
+
+                                        setSelectedClientIdList((current) =>
+                                            current.includes(clientId)
+                                                ? current
+                                                : [...current, clientId]
+                                        );
 
                                         setSelectedClientId("");
                                     }}

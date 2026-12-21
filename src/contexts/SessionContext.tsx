@@ -15,9 +15,7 @@ interface SessionContextData {
     clearSession: () => Promise<void>;
 }
 
-const SessionContext = createContext<SessionContextData>(
-    {} as SessionContextData
-);
+const SessionContext = createContext<SessionContextData | null>(null);
 
 interface SessionProviderProps {
     children: ReactNode;
@@ -76,5 +74,11 @@ export function SessionProvider({
 }
 
 export function useSession() {
-    return useContext(SessionContext);
+    const context = useContext(SessionContext);
+
+    if (!context) {
+        throw new Error("useSession deve ser usado dentro de SessionProvider");
+    }
+
+    return context;
 }

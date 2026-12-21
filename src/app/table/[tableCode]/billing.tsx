@@ -1,4 +1,7 @@
 import { Background } from "@/components/background";
+import { BillSummary, SummaryViewRef } from "@/components/BillSummary";
+import { ThemedButton } from "@/components/button";
+import { showSuccess, showError } from "@/components/CustomToast";
 import ClientSelect from "@/components/ClientSelect";
 import { CustomNumberInput } from "@/components/customNumberInput";
 import { LoadingScreen } from "@/components/LoadingScreen";
@@ -11,15 +14,16 @@ import { ClientService } from "@/services/clientService";
 import { OrderService } from "@/services/orderService";
 import { TableService } from "@/services/tableService";
 import { TableSessionService } from "@/services/tableSessionService";
-import { handleError } from "@/utils/handleError";
+import { asApiException, handleError } from "@/utils/handleError";
 import { isSameData } from "@/utils/isSameData";
+import { saveBillImage, shareBillImage } from "@/utils/shareBill";
 import { MaterialIcons } from "@expo/vector-icons";
 import {
     router,
     useFocusEffect,
     useLocalSearchParams,
 } from "expo-router";
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import {
     Pressable,
     Text,
@@ -50,27 +54,35 @@ export default function Billing() {
         message: "",
     });
 
+    // Mantém a mesa atual em uma ref: assim `loadTable` não é recriado (e
+    // disparado de novo) toda vez que `setTable` troca a referência.
+    const tableRef = useRef(table);
+    tableRef.current = table;
+    const hasLoaded = useRef(false);
+    const summaryRef = useRef<SummaryViewRef>(null);
+    const [sharing, setSharing] = useState(false);
+
     const loadTable = useCallback(async () => {
         if (!tableCode) {
             return;
         }
 
         try {
-            setLoading({
-                status: true,
-                message: "Carregando mesa...",
-            });
+            // Só mostra a tela de carregamento na primeira vez.
+            if (!hasLoaded.current) {
+                setLoading({
+                    status: true,
+                    message: "Carregando mesa...",
+                });
+            }
 
-            let currentTable = table;
+            let currentTable = tableRef.current;
 
-            if (!currentTable || currentTable.code !== tableCode) {
+            if (
+                !currentTable ||
+                currentTable.code?.toUpperCase() !== String(tableCode).toUpperCase()
+            ) {
                 currentTable = await TableService.getTableDataByCode(tableCode);
-
-                if (!currentTable) {
-                    router.replace("/");
-                    return;
-                }
-
                 setTable(currentTable);
             }
 
@@ -81,8 +93,11 @@ export default function Billing() {
 
             const session = await TableSessionService.get();
 
-            if (!session?.clientId) {
-                router.replace(`/table/join?tableCode=${tableCode}`);
+            if (!session?.clientId || session.tableCode?.toUpperCase() !== String(tableCode).toUpperCase()) {
+                router.replace({
+                    pathname: "/table/[tableCode]/clients/join",
+                    params: { tableCode },
+                });
                 return;
             }
 
@@ -93,18 +108,24 @@ export default function Billing() {
                 OrderService.getOrdersByTableId(currentTable.tableId),
             ]);
 
-            setTableClients(clients);
-            setOrderList(orders);
+            setTableClients((current) => isSameData(current, clients) ? current : clients);
+            setOrderList((current) => isSameData(current, orders) ? current : orders);
+            hasLoaded.current = true;
         } catch (error) {
-            handleError(error, "Não foi possível carregar a conta");
-            router.replace("/");
+            if (asApiException(error)?.isNotFound) {
+                handleError(error, "Esta mesa não está mais disponível");
+                router.replace("/");
+            } else {
+                // Falha passageira: mantém o que já está na tela.
+                handleError(error, "Não foi possível carregar a conta");
+            }
         } finally {
             setLoading({
                 status: false,
                 message: "",
             });
         }
-    }, [tableCode, table, setTable]);
+    }, [tableCode, setTable]);
 
     useFocusEffect(
         useCallback(() => {
@@ -254,6 +275,40 @@ export default function Billing() {
 
     const subtotal = handleSubtotal();
     const total = handleTotal();
+
+    const summaryRows = tableClients
+        .map((client) => ({
+            name: client.name,
+            amount: handleClientAmount(client.clientId),
+        }))
+        .filter((row) => row.amount > 0);
+
+    async function handleShareSummary(action: "share" | "save") {
+        if (sharing) {
+            return;
+        }
+
+        setSharing(true);
+
+        try {
+            const fileName = `conta-${table?.name ?? "mesa"}.png`;
+
+            if (action === "share") {
+                await shareBillImage(summaryRef, fileName);
+            } else if (await saveBillImage(summaryRef, fileName)) {
+                showSuccess("Imagem da conta salva!");
+            } else {
+                showError(
+                    "WARNING",
+                    "Sem permissão para salvar na galeria. Use \"Compartilhar\" ou libere o acesso nas configurações."
+                );
+            }
+        } catch (error) {
+            handleError(error, "Não foi possível gerar a imagem da conta");
+        } finally {
+            setSharing(false);
+        }
+    }
 
     if (loading.status) {
         return <LoadingScreen message={loading.message} />;
@@ -499,6 +554,28 @@ export default function Billing() {
                                 </View>
                             </View>
                         )}
+                    </View>
+
+                    <View style={{ width: "100%", alignItems: "center", gap: 12, marginTop: 20 }}>
+                        <BillSummary
+                            ref={summaryRef}
+                            tableName={table?.name ?? ""}
+                            subtotal={subtotal}
+                            servicePercent={billingService}
+                            total={total}
+                            rows={summaryRows}
+                        />
+
+                        <ThemedButton
+                            title="Compartilhar conta"
+                            onPress={() => handleShareSummary("share")}
+                            disabled={sharing || summaryRows.length === 0}
+                        />
+                        <ThemedButton
+                            title="Salvar imagem"
+                            onPress={() => handleShareSummary("save")}
+                            disabled={sharing || summaryRows.length === 0}
+                        />
                     </View>
                 </View>
 

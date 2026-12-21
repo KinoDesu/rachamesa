@@ -274,7 +274,7 @@ export function CustomMenu({
                       }
                       value={menuNewClientNameInput}
                       onChangeText={setMenuNewClientNameInput}
-                      maxLength={15}
+                      maxLength={50}
                     />
                   </View>
 
@@ -326,7 +326,7 @@ export function CustomMenu({
                       }
                       value={menuNewTableNameInput}
                       onChangeText={setMenuNewTableNameInput}
-                      maxLength={15}
+                      maxLength={50}
                     />
 
                     <CustomNumberInput
@@ -386,7 +386,7 @@ export function CustomMenu({
                       }
                       value={menuCleanOrdersInput}
                       onChangeText={setMenuCleanOrdersInput}
-                      maxLength={15}
+                      maxLength={50}
                     />
                   </View>
 

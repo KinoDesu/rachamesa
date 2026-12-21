@@ -70,11 +70,21 @@ export default function JoinTable() {
         }
     }
 
-    function goToTable(tableCode: string) {
+    function goToTable(rawCode: string) {
+        const tableCode = (rawCode ?? "").trim().toUpperCase();
+
         if (!tableCode) {
             showError(
                 ErrorEnum.ERROR.description,
                 "Código da mesa não encontrado"
+            );
+            return;
+        }
+
+        if (tableCode.length !== 5) {
+            showError(
+                ErrorEnum.WARNING.description,
+                "O código da mesa tem 5 caracteres."
             );
             return;
         }
@@ -125,7 +135,7 @@ export default function JoinTable() {
                                     let code: string | undefined;
 
                                     try {
-                                        code = new URL(data).pathname.split("/").pop();
+                                        code = new URL(data).pathname.split("/").filter(Boolean).pop();
                                     } catch {
                                         code = undefined;
                                     }
