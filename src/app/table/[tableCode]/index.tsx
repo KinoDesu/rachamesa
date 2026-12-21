@@ -1,6 +1,7 @@
 import { Background } from "@/components/background";
 import { CustomMenu } from "@/components/CustomMenu";
 import { showSuccess } from "@/components/CustomToast";
+import { ThemedButton } from "@/components/button";
 import { LoadingScreen } from "@/components/LoadingScreen";
 import { OrderItemBox } from "@/components/orderItemBox";
 import { PullToRefreshScrollView } from "@/components/PullToRefreshScrollView";
@@ -12,9 +13,10 @@ import { Client } from "@/models/Client";
 import { Order } from "@/models/Order";
 import { ClientService } from "@/services/clientService";
 import { OrderService } from "@/services/orderService";
+import { registerForPushNotifications } from "@/services/pushService";
 import { TableService } from "@/services/tableService";
 import { TableSessionService } from "@/services/tableSessionService";
-import { handleError } from "@/utils/handleError";
+import { asApiException, handleError } from "@/utils/handleError";
 import { isSameData } from "@/utils/isSameData";
 import {
    router,
@@ -68,48 +70,77 @@ export default function TableRoom() {
    );
 
    async function loadTable() {
+      // Já temos esta mesa em memória: mostra na hora e atualiza em segundo plano.
+      const cached =
+         !!table && table.code?.toUpperCase() === String(tableCode).toUpperCase();
+
       try {
-         setLoading({
-            status: true,
-            message: "Entrando na mesa",
-         });
+         if (!cached) {
+            setLoading({
+               status: true,
+               message: "Entrando na mesa",
+            });
+         }
 
-         const table = await TableService.getTableDataByCode(tableCode)
+         const freshTable = await TableService.getTableDataByCode(tableCode);
 
-         setTable(table);
+         if (!cached || !isSameData(table, freshTable)) {
+            setTable(freshTable);
+         }
 
-         OrderService.getOrdersByTableId(table.tableId!)
-            .then((orderList) => {
-               setOrderList(orderList);
-               setLoading({
-                  status: false,
-                  message: "",
-               });
-            }).catch((error) => {
-               handleError(error, "Não foi possível carregar os pedidos");
-            }).finally(() => {
-               setLoading({
-                  status: false,
-                  message: "",
-               });
+         OrderService.getOrdersByTableId(freshTable.tableId!)
+            .then((freshOrders) => {
+               setOrderList((current) =>
+                  isSameData(current, freshOrders) ? current : freshOrders
+               );
             })
+            .catch((error) => {
+               handleError(error, "Não foi possível carregar os pedidos");
+            })
+            .finally(() => {
+               setLoading({ status: false, message: "" });
+            });
 
          const session = await TableSessionService.get();
-         if (!session || !session.clientId || session.tableCode?.toUpperCase() !== String(tableCode).toUpperCase()) {
+         if (
+            !session ||
+            !session.clientId ||
+            session.tableCode?.toUpperCase() !== String(tableCode).toUpperCase()
+         ) {
             router.replace({
                pathname: "/table/[tableCode]/clients/join",
                params: {
                   tableCode: tableCode,
                },
             });
-         } else {
-            setSessionClientId(session.clientId);
-            setSessionClientInfo(await getSessionClientInfo(session.clientId));
+            return;
          }
 
+         setSessionClientId(session.clientId);
+         registerForPushNotifications(session.clientId);
+
+         try {
+            setSessionClientInfo(await getSessionClientInfo(session.clientId));
+         } catch (error) {
+            // Falha passageira ao buscar o cliente não deve expulsar da mesa.
+            if (asApiException(error)?.isNotFound) {
+               router.replace({
+                  pathname: "/table/[tableCode]/clients/join",
+                  params: { tableCode: tableCode },
+               });
+            } else {
+               handleError(error, "Não foi possível carregar seus dados");
+            }
+         }
       } catch (error) {
-         handleError(error, "Não foi possível entrar na mesa");
-         router.replace("/table/join");
+         if (asApiException(error)?.isNotFound) {
+            // Só aqui a mesa realmente não existe mais.
+            handleError(error, "Esta mesa não está mais disponível");
+            router.replace("/table/join");
+         } else {
+            // Sem conexão ou falha do servidor: fica na tela e permite tentar de novo.
+            handleError(error, "Não foi possível entrar na mesa");
+         }
       } finally {
          setLoading({
             status: false,
@@ -250,7 +281,14 @@ export default function TableRoom() {
 
          {loading.status ? (
             <LoadingScreen message={loading.message} />
-         ) : !table ? null : (
+         ) : !table ? (
+            <View style={baseStyle.style.app}>
+               <Background type="home" />
+               <View style={baseStyle.style.container}>
+                  <ThemedButton title="Tentar novamente" onPress={loadTable} />
+               </View>
+            </View>
+         ) : (
             <View style={baseStyle.style.app}>
                <Background type="home" />
                <View style={baseStyle.style.container}>
