@@ -1,56 +1,65 @@
-name: Deploy Web (Vercel)
+name: Web
 
-# Gera o site (npm run build:web) e publica na Vercel.
+# Somente manual: Actions > Web > Run workflow.
 #
-# Somente manual: Actions > Deploy Web (Vercel) > Run workflow, escolhendo dev ou prod.
+# Gera o site (npm run build:web) para o ambiente escolhido e entrega pelo destino escolhido:
+#   artifact -> pacote web-<ambiente>.tar.gz para baixar ao final (ex.: levar ao Raspberry de testes)
+#   vercel   -> publica na Vercel
 #
-# O ambiente escolhido define os valores usados no build:
+# O ambiente define os valores usados no build:
 #   dev  -> .cd/dev-web/values-dev-web.yaml
 #   prod -> .cd/prod-web/values-prod-web.yaml
 #
-# Cada ambiente é publicado em seu próprio projeto da Vercel (cada um com a
-# sua URL fixa). Secrets (Settings > Secrets and variables > Actions):
+# Secrets da Vercel (só exigidos no destino "vercel"), em Settings > Secrets and variables > Actions:
 #   VERCEL_TOKEN            vercel.com/account/tokens
 #   VERCEL_ORG_ID           "orgId" de .vercel/project.json (rode `npx vercel link`)
 #   VERCEL_PROJECT_ID       "projectId" do projeto de DEV
 #   VERCEL_PROJECT_ID_PROD  "projectId" do projeto de PROD (só para ambiente prod)
 #
-# IMPORTANTE: desconecte o repositório do GitHub nas configurações do projeto
-# na Vercel (Settings > Git > Disconnect). Conectado, a Vercel faz um deploy a
-# cada commit em qualquer branch, além deste workflow.
+# IMPORTANTE: desconecte o repositório do GitHub nas configurações do projeto na Vercel
+# (Settings > Git > Disconnect). Conectado, a Vercel faz um deploy a cada commit.
 
 on:
   workflow_dispatch:
     inputs:
       environment:
-        description: "Ambiente do deploy"
+        description: "Ambiente"
         required: true
         default: dev
         type: choice
         options:
           - dev
           - prod
+      destination:
+        description: "Destino"
+        required: true
+        default: artifact
+        type: choice
+        options:
+          - artifact
+          - vercel
 
 concurrency:
-  group: deploy-web-vercel-${{ inputs.environment || 'dev' }}
+  group: web-${{ inputs.destination }}-${{ inputs.environment }}
   cancel-in-progress: false
 
 jobs:
-  deploy:
+  web:
     runs-on: ubuntu-latest
     timeout-minutes: 20
 
     env:
-      DEPLOY_ENV: ${{ inputs.environment || 'dev' }}
+      DEPLOY_ENV: ${{ inputs.environment }}
       VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
       VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
-      VERCEL_PROJECT_ID: ${{ (inputs.environment || 'dev') == 'prod' && secrets.VERCEL_PROJECT_ID_PROD || secrets.VERCEL_PROJECT_ID }}
+      VERCEL_PROJECT_ID: ${{ inputs.environment == 'prod' && secrets.VERCEL_PROJECT_ID_PROD || secrets.VERCEL_PROJECT_ID }}
 
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
       - name: Check Vercel secrets
+        if: inputs.destination == 'vercel'
         run: |
           missing=""
           [ -z "$VERCEL_TOKEN" ] && missing="$missing VERCEL_TOKEN"
@@ -59,7 +68,7 @@ jobs:
             if [ "$DEPLOY_ENV" = "prod" ]; then missing="$missing VERCEL_PROJECT_ID_PROD"; else missing="$missing VERCEL_PROJECT_ID"; fi
           fi
           if [ -n "$missing" ]; then
-            echo "::error::Secrets não configurados:$missing. Veja o cabeçalho de .github/workflows/deploy-web-vercel.yml."
+            echo "::error::Secrets não configurados:$missing. Veja o cabeçalho de .github/workflows/deploy-web.yml."
             exit 1
           fi
 
@@ -75,8 +84,19 @@ jobs:
       - name: Build web (${{ env.DEPLOY_ENV }})
         run: npm run build:web -- "${DEPLOY_ENV}-web"
 
+      - name: Upload package
+        if: inputs.destination == 'artifact'
+        uses: actions/upload-artifact@v4
+        with:
+          name: web-${{ inputs.environment }}-web
+          path: web-${{ inputs.environment }}-web.tar.gz
+          if-no-files-found: error
+          retention-days: 14
+
       - name: Install Vercel CLI
+        if: inputs.destination == 'vercel'
         run: npm install --global vercel
 
       - name: Deploy to Vercel (${{ env.DEPLOY_ENV }})
+        if: inputs.destination == 'vercel'
         run: vercel deploy --prebuilt --prod --yes --token "$VERCEL_TOKEN"
