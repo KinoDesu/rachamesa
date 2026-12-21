@@ -92,14 +92,14 @@ jobs:
             "${{ secrets.RASPBERRY_USER }}@${{ secrets.RASPBERRY_HOST }}:/tmp/frontend.tar.gz"
 
           ssh "${{ secrets.RASPBERRY_USER }}@${{ secrets.RASPBERRY_HOST }}" \
-            "find /opt/bill-calculator/frontend \
+            "find /opt/calculaconta/frontend \
               -mindepth 1 \
               -maxdepth 1 \
               ! -name '.env' \
               ! -name 'node_modules' \
               -exec rm -rf {} + && \
             tar -xzf /tmp/frontend.tar.gz \
-              -C /opt/bill-calculator/frontend && \
+              -C /opt/calculaconta/frontend && \
             rm /tmp/frontend.tar.gz"
 
       # ============================================================
@@ -116,7 +116,7 @@ jobs:
 
           echo "Node: $(node --version) | NPM: $(npm --version)"
 
-          cd /opt/bill-calculator/frontend
+          cd /opt/calculaconta/frontend
           pwd
 
           # `npm ci` apaga o node_modules e reinstala tudo (~5 min no Raspberry).
@@ -178,7 +178,7 @@ jobs:
       - name: Deploy frontend environment
         run: |
           scp /tmp/frontend.env \
-            "${{ secrets.RASPBERRY_USER }}@${{ secrets.RASPBERRY_HOST }}:/opt/bill-calculator/frontend/.env"
+            "${{ secrets.RASPBERRY_USER }}@${{ secrets.RASPBERRY_HOST }}:/opt/calculaconta/frontend/.env"
 
       # ============================================================
       # Reiniciar Metro
@@ -187,7 +187,7 @@ jobs:
       - name: Restart frontend
         run: |
           ssh "${{ secrets.RASPBERRY_USER }}@${{ secrets.RASPBERRY_HOST }}" \
-            "sudo -n systemctl restart bill-calculator-frontend"
+            "sudo -n systemctl restart calculaconta-frontend"
 
       # ============================================================
       # Verificar serviço
@@ -196,4 +196,4 @@ jobs:
       - name: Verify frontend
         run: |
           ssh "${{ secrets.RASPBERRY_USER }}@${{ secrets.RASPBERRY_HOST }}" \
-            "sudo -n systemctl is-active --quiet bill-calculator-frontend"
+            "sudo -n systemctl is-active --quiet calculaconta-frontend"
