@@ -152,6 +152,22 @@ export function CustomMenu({
         message: "Atualizando mesa",
       });
 
+      // Com mais gente na mesa, os nomes são pedidos antes e a tela
+      // seguinte grava mesa e pessoas de uma vez.
+      if (quantityChanged) {
+        closeMenuOption();
+        onClose();
+        router.push({
+          pathname: "/table/[tableCode]/clients/create",
+          params: {
+            tableCode: table.code ?? "",
+            quantity: String(menuNewQuantityInput),
+            tableName: newTableName,
+          },
+        });
+        return;
+      }
+
       const request: TableRegisterRequest = {
         tableId: table.tableId ?? "",
         clientQuantity: menuNewQuantityInput,
@@ -160,23 +176,8 @@ export function CustomMenu({
 
       await TableService.updateTable(request);
 
-      const tableCode = table.code ?? "";
-
-      // Se somente o nome mudou ou a quantidade não diminuiu,
-      // apenas atualiza os dados da mesa.
-      if (!quantityChanged) {
-        await onRefresh();
-        closeMenuOption();
-        return;
-      }
-
-      // Se a quantidade mudou, vai para o cadastro dos novos clientes.
-      router.replace({
-        pathname: "/table/[tableCode]/clients/create",
-        params: {
-          tableCode,
-        },
-      });
+      await onRefresh();
+      closeMenuOption();
     } catch (error) {
       handleError(error, "Não foi possível atualizar a mesa");
     } finally {

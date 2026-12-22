@@ -12,6 +12,7 @@ import { Client } from "@/models/Client";
 import { Order } from "@/models/Order";
 import { ClientService } from "@/services/clientService";
 import { OrderService } from "@/services/orderService";
+import { openTable } from "@/services/api";
 import { TableService } from "@/services/tableService";
 import { TableSessionService } from "@/services/tableSessionService";
 import { asApiException, handleError } from "@/utils/handleError";
@@ -75,6 +76,8 @@ export default function Billing() {
                     message: "Carregando mesa...",
                 });
             }
+
+            await openTable(tableCode);
 
             let currentTable = tableRef.current;
 

@@ -5,6 +5,7 @@ import { SquareButton } from "@/components/squareButton";
 import { useBaseStyle } from "@/contexts/StyleContext";
 import { useTable } from "@/contexts/TableContext";
 import { QrCode } from "@/models/QrCode";
+import { openTable } from "@/services/api";
 import { TableService } from "@/services/tableService";
 import { handleError } from "@/utils/handleError";
 import * as Clipboard from "expo-clipboard";
@@ -38,6 +39,7 @@ export default function Invite() {
                 message: "Resgatando mesa",
             });
 
+            await openTable(tableCode);
             const table = await TableService.getTableDataByCode(tableCode)
 
             setTable(table);

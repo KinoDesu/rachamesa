@@ -12,6 +12,7 @@ import { Order } from "@/models/Order";
 import { OrderRegisterRequest } from "@/models/OrderRegisterRequest";
 import { ClientService } from "@/services/clientService";
 import { OrderService } from "@/services/orderService";
+import { openTable } from "@/services/api";
 import { TableService } from "@/services/tableService";
 import { handleError } from "@/utils/handleError";
 import { MaterialIcons } from "@expo/vector-icons";
@@ -73,6 +74,8 @@ export default function OrderForm({ mode }: OrderFormProps) {
                 status: true,
                 message: "Carregando mesa",
             });
+
+            await openTable(tableCode);
 
             let currentTable = table;
 

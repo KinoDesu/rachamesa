@@ -14,6 +14,7 @@ import { Order } from "@/models/Order";
 import { ClientService } from "@/services/clientService";
 import { OrderService } from "@/services/orderService";
 import { registerForPushNotifications } from "@/services/pushService";
+import { openTable } from "@/services/api";
 import { TableService } from "@/services/tableService";
 import { TableSessionService } from "@/services/tableSessionService";
 import { asApiException, handleError } from "@/utils/handleError";
@@ -82,6 +83,7 @@ export default function TableRoom() {
             });
          }
 
+         await openTable(tableCode);
          const freshTable = await TableService.getTableDataByCode(tableCode);
 
          if (!cached || !isSameData(table, freshTable)) {
