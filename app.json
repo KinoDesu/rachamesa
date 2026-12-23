@@ -10,6 +10,9 @@
     "ios": {
       "icon": "/assets/images/app-icon.png",
       "bundleIdentifier": "com.kinodesu.rachamesa",
+      "associatedDomains": [
+        "applinks:rachamesa-vercel.vercel.app"
+      ],
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false
       }
@@ -23,7 +26,24 @@
         "monochromeImage": "./assets/images/app-icon.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.kinodesu.rachamesa"
+      "package": "com.kinodesu.rachamesa",
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "data": [
+            {
+              "scheme": "https",
+              "host": "rachamesa-vercel.vercel.app",
+              "pathPrefix": "/table"
+            }
+          ],
+          "category": [
+            "BROWSABLE",
+            "DEFAULT"
+          ]
+        }
+      ]
     },
     "web": {
       "output": "static",

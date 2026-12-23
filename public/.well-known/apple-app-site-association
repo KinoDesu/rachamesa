@@ -1,0 +1,15 @@
+{
+  "applinks": {
+    "apps": [],
+    "details": [
+      {
+        "appIDs": [
+          "COLE_AQUI_O_TEAM_ID.com.kinodesu.rachamesa"
+        ],
+        "paths": [
+          "/table/*"
+        ]
+      }
+    ]
+  }
+}
