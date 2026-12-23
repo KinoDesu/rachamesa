@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "881656515509",
+    "project_id": "rachamesa-bf20f",
+    "storage_bucket": "rachamesa-bf20f.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:881656515509:android:8463817d879fb7554de7fc",
+        "android_client_info": {
+          "package_name": "com.kinodesu.rachamesa"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDwtSbT6XewqAlwAvYOaCKiKBZm5iiojjc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
