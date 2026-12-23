@@ -86,24 +86,16 @@ export default function TableRoom() {
          }
 
          await openTable(tableCode);
-         const freshTable = await TableService.getTableDataByCode(tableCode);
+         const state = await TableService.getTableStateByCode(tableCode);
+         const freshTable = state.table;
 
          if (!cached || !isSameData(table, freshTable)) {
             setTable(freshTable);
          }
 
-         OrderService.getOrdersByTableId(freshTable.tableId!)
-            .then((freshOrders) => {
-               setOrderList((current) =>
-                  isSameData(current, freshOrders) ? current : freshOrders
-               );
-            })
-            .catch((error) => {
-               handleError(error, "Não foi possível carregar os pedidos");
-            })
-            .finally(() => {
-               setLoading({ status: false, message: "" });
-            });
+         setOrderList((current) =>
+            isSameData(current, state.orders) ? current : state.orders
+         );
 
          const session = await TableSessionService.get();
          if (
@@ -186,10 +178,9 @@ export default function TableRoom() {
       const version = localChangeVersion.current;
 
       try {
-         const [freshTable, freshOrders] = await Promise.all([
-            TableService.getTableDataByCode(tableCode),
-            OrderService.getOrdersByTableId(table.tableId),
-         ]);
+         const state = await TableService.getTableStateByCode(tableCode);
+         const freshTable = state.table;
+         const freshOrders = state.orders;
 
          if (version !== localChangeVersion.current) {
             return;

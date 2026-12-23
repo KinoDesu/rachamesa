@@ -11,8 +11,6 @@ import { usePolling } from "@/hooks/usePolling";
 import { useTableService } from "@/hooks/useTableService";
 import { Client } from "@/models/Client";
 import { Order } from "@/models/Order";
-import { ClientService } from "@/services/clientService";
-import { OrderService } from "@/services/orderService";
 import { openTable } from "@/services/api";
 import { TableService } from "@/services/tableService";
 import { TableSessionService } from "@/services/tableSessionService";
@@ -84,7 +82,8 @@ export default function Billing() {
 
             await openTable(tableCode);
 
-            const currentTable = await TableService.getTableDataByCode(tableCode);
+            const state = await TableService.getTableStateByCode(tableCode);
+            const currentTable = state.table;
 
             if (!isSameData(tableRef.current, currentTable)) {
                 setTable(currentTable);
@@ -106,14 +105,8 @@ export default function Billing() {
             }
 
             setSessionClientId(session.clientId);
-
-            const [clients, orders] = await Promise.all([
-                ClientService.getTableClients(currentTable.tableId),
-                OrderService.getOrdersByTableId(currentTable.tableId),
-            ]);
-
-            setTableClients((current) => isSameData(current, clients) ? current : clients);
-            setOrderList((current) => isSameData(current, orders) ? current : orders);
+            setTableClients((current) => isSameData(current, state.clients) ? current : state.clients);
+            setOrderList((current) => isSameData(current, state.orders) ? current : state.orders);
             hasLoaded.current = true;
         } catch (error) {
             if (asApiException(error)?.isNotFound) {
@@ -141,19 +134,13 @@ export default function Billing() {
     // carregamento. Só troca o estado se algo mudou, para não re-renderizar
     // (nem atrapalhar quem está digitando o serviço) a cada consulta.
     const syncBilling = useCallback(async () => {
-        const tableId = table?.tableId;
-
-        if (!tableId) {
+        if (!table?.tableId) {
             return;
         }
 
         const version = serviceVersion.current;
-
-        const [freshTable, clients, orders] = await Promise.all([
-            TableService.getTableDataByCode(tableCode),
-            ClientService.getTableClients(tableId),
-            OrderService.getOrdersByTableId(tableId),
-        ]);
+        const state = await TableService.getTableStateByCode(tableCode);
+        const freshTable = state.table;
 
         // Traz o serviço alterado por outra pessoa, sem desfazer o que mudou aqui.
         if (version === serviceVersion.current && !isSameData(tableRef.current, freshTable)) {
@@ -161,10 +148,10 @@ export default function Billing() {
         }
 
         setTableClients((current) =>
-            isSameData(current, clients) ? current : clients
+            isSameData(current, state.clients) ? current : state.clients
         );
         setOrderList((current) =>
-            isSameData(current, orders) ? current : orders
+            isSameData(current, state.orders) ? current : state.orders
         );
     }, [table?.tableId, tableCode, setTable, serviceVersion]);
 

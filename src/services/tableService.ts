@@ -1,6 +1,7 @@
 import { QrCode } from "@/models/QrCode";
 import { Table } from "@/models/Table";
 import { TableRegisterRequest } from "@/models/TableRegisterRequest";
+import { TableState } from "@/models/TableState";
 import { api } from "./api";
 
 export class TableService {
@@ -44,6 +45,15 @@ export class TableService {
     static async getTableDataByCode(tableCode: string): Promise<Table> {
         const response = await api.get<Table>(
             `/table/code/${tableCode}`
+        );
+
+        return response.data;
+    }
+
+    /** Mesa + participantes + pedidos em uma chamada só. */
+    static async getTableStateByCode(tableCode: string): Promise<TableState> {
+        const response = await api.get<TableState>(
+            `/table/code/${tableCode}/state`
         );
 
         return response.data;
