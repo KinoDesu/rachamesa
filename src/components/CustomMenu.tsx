@@ -11,6 +11,7 @@ import { TableRegisterRequest } from "@/models/TableRegisterRequest";
 import { ClientService } from "@/services/clientService";
 import { OrderService } from "@/services/orderService";
 import { TableService } from "@/services/tableService";
+import { TableSessionService } from "@/services/tableSessionService";
 import { handleError } from "@/utils/handleError";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
@@ -49,6 +50,7 @@ export function CustomMenu({
     changeName: false,
     editTable: false,
     cleanOrders: false,
+    deleteData: false,
   });
 
   const [menuNewClientNameInput, setMenuNewClientNameInput] = useState("");
@@ -57,6 +59,7 @@ export function CustomMenu({
     table.clientQuantity
   );
   const [menuCleanOrdersInput, setMenuCleanOrdersInput] = useState("");
+  const [menuDeleteDataInput, setMenuDeleteDataInput] = useState("");
 
   const hasSelectedMenuOption =
     Object.values(menuOptionSelected).some(Boolean);
@@ -73,6 +76,7 @@ export function CustomMenu({
       changeName: false,
       editTable: false,
       cleanOrders: false,
+      deleteData: false,
     });
   }
 
@@ -218,6 +222,41 @@ export function CustomMenu({
     }
   }
 
+  async function deleteMyData() {
+    if (menuDeleteDataInput.trim() !== "excluir") {
+      showError(
+        ErrorEnum.WARNING.description,
+        'Digite "excluir" para confirmar a exclusão dos seus dados.'
+      );
+      return;
+    }
+
+    if (!sessionClientId) {
+      return;
+    }
+
+    try {
+      onLoadingChange({
+        status: true,
+        message: "Excluindo seus dados",
+      });
+
+      await ClientService.deleteClient(sessionClientId);
+      await TableSessionService.clear();
+
+      closeMenuOption();
+      setMenuDeleteDataInput("");
+      onLeaveTable();
+    } catch (error) {
+      handleError(error, "Não foi possível excluir seus dados");
+    } finally {
+      onLoadingChange({
+        status: false,
+        message: "",
+      });
+    }
+  }
+
   if (!visible) {
     return null;
   }
@@ -245,6 +284,7 @@ export function CustomMenu({
                     changeName: !menuOptionSelected.changeName,
                     editTable: false,
                     cleanOrders: false,
+                    deleteData: false,
                   })
                 }
               />
@@ -297,6 +337,7 @@ export function CustomMenu({
                     changeName: false,
                     editTable: !menuOptionSelected.editTable,
                     cleanOrders: false,
+                    deleteData: false,
                   })
                 }
               />
@@ -357,6 +398,7 @@ export function CustomMenu({
                     changeName: false,
                     editTable: false,
                     cleanOrders: !menuOptionSelected.cleanOrders,
+                    deleteData: false,
                   })
                 }
               />
@@ -394,6 +436,64 @@ export function CustomMenu({
                   <ThemedButton
                     title="Confirmar"
                     onPress={cleanOrders}
+                  />
+                </View>
+              )}
+            </View>
+          )}
+
+          {(menuOptionSelected.deleteData || !hasSelectedMenuOption) && (
+            <View style={styles.menuOptionContainer}>
+              <ThemedButton
+                title="Excluir meus dados"
+                onPress={() =>
+                  setMenuOptionSelected({
+                    changeName: false,
+                    editTable: false,
+                    cleanOrders: false,
+                    deleteData: !menuOptionSelected.deleteData,
+                  })
+                }
+              />
+
+              {menuOptionSelected.deleteData && (
+                <View style={styles.optionContent}>
+                  <View
+                    style={[
+                      baseStyle.style.inputContainer,
+                      styles.inputContainer,
+                    ]}
+                  >
+                    <View style={styles.fullWidth}>
+                      <Text style={baseStyle.style.headerTitleStyle}>
+                        Tem certeza?
+                      </Text>
+
+                      <Text style={baseStyle.style.headerTitleStyle}>
+                        Isso apaga seu nome, seu token de notificações e sua
+                        participação nos pedidos. Não dá para desfazer.
+                      </Text>
+
+                      <Text style={baseStyle.style.headerTitleStyle}>
+                        "excluir" para confirmar
+                      </Text>
+                    </View>
+
+                    <TextInput
+                      style={baseStyle.style.inputStyle}
+                      placeholder='"excluir"'
+                      placeholderTextColor={
+                        baseStyle.theme.inputPlaceHolder
+                      }
+                      value={menuDeleteDataInput}
+                      onChangeText={setMenuDeleteDataInput}
+                      maxLength={50}
+                    />
+                  </View>
+
+                  <ThemedButton
+                    title="Confirmar"
+                    onPress={deleteMyData}
                   />
                 </View>
               )}

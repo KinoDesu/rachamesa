@@ -15,7 +15,10 @@ export const api = axios.create({
 
 const TABLE_KEY_HEADER = "X-Table-Key";
 
-type RetriableConfig = InternalAxiosRequestConfig & { keyRenewed?: boolean };
+type RetriableConfig = InternalAxiosRequestConfig & {
+    keyRenewed?: boolean;
+    rateLimitRetried?: boolean;
+};
 
 api.interceptors.request.use((config) => {
     const key = TableKeyStore.active()?.key;
@@ -49,6 +52,24 @@ api.interceptors.response.use(
             } catch (renewError) {
                 throw toApiException(renewError);
             }
+
+            return api(config);
+        }
+
+        // 429 do limitador da API: leituras esperam o Retry-After e tentam de
+        // novo uma vez. Escritas nunca são repetidas (podem duplicar dados).
+        if (
+            error?.response?.status === 429 &&
+            config &&
+            !config.rateLimitRetried &&
+            config.method?.toLowerCase() === "get"
+        ) {
+            config.rateLimitRetried = true;
+
+            const retryAfter = Number(error.response.headers?.["retry-after"]);
+            const waitMs = Math.min(Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter : 1, 10) * 1000;
+
+            await new Promise((resolve) => setTimeout(resolve, waitMs));
 
             return api(config);
         }
