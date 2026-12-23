@@ -2,4 +2,4 @@ environment:
   - name: API_BASE_URL
     value: "https://calculacontaapi.onrender.com/bill-calculator"
   - name: APP_DEEP_LINK
-    value: "exp://kino.tail3f613f.ts.net:8081/--/"
+    value: "https://rachamesa-vercel.vercel.app/"
