@@ -1,6 +1,7 @@
 import { Background } from "@/components/background";
 import { LoadingScreen } from "@/components/LoadingScreen";
 import { showSuccess } from "@/components/CustomToast";
+import { ThemedButton } from "@/components/button";
 import { SquareButton } from "@/components/squareButton";
 import { useBaseStyle } from "@/contexts/StyleContext";
 import { useTable } from "@/contexts/TableContext";
@@ -8,6 +9,7 @@ import { QrCode } from "@/models/QrCode";
 import { openTable } from "@/services/api";
 import { TableService } from "@/services/tableService";
 import { handleError } from "@/utils/handleError";
+import { shareTableInvite } from "@/utils/shareTable";
 import * as Clipboard from "expo-clipboard";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
@@ -122,6 +124,19 @@ export default function Invite() {
                             </View>
 
                         )}
+                        <ThemedButton
+                            title="Compartilhar mesa"
+                            onPress={async () => {
+                                try {
+                                    // O código vem da mesa: o botão funciona mesmo se o QR code falhar.
+                                    if ((await shareTableInvite(table.name, table.code ?? tableCode)) === "copied") {
+                                        showSuccess("Convite copiado!");
+                                    }
+                                } catch (error) {
+                                    handleError(error, "Não foi possível compartilhar a mesa");
+                                }
+                            }}
+                        />
                     </View>
                 </View>
             )}
