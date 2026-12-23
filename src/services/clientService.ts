@@ -70,4 +70,9 @@ export class ClientService {
 
         return response.data;
     }
+
+    /** Apaga o cliente e seus dados pessoais (nome, token de push, vínculos de pedidos). */
+    static async deleteClient(clientId: string): Promise<void> {
+        await api.delete(`/client/${clientId}`);
+    }
 }

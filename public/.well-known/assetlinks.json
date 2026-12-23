@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.kinodesu.rachamesa",
+      "sha256_cert_fingerprints": [
+        "E8:3F:93:8A:54:85:41:60:2C:D5:36:67:85:20:55:D6:5B:5E:5F:13:9C:FC:3E:61:B6:ED:0B:8D:0A:1D:A0:45"
+      ]
+    }
+  }
+]

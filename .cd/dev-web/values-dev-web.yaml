@@ -1,12 +1,11 @@
-# Versão web para o servidor de testes (Raspberry).
+# Versão web publicada na Vercel.
 #
 # API_BASE_URL  : endereço da API, como o NAVEGADOR de quem usa o site a enxerga.
-#                 Se o site e a API estiverem em portas diferentes, o backend
+#                 Se o site e a API estiverem em domínios diferentes, o backend
 #                 precisa liberar CORS para o endereço do site.
-# APP_DEEP_LINK : endereço onde ESTE site será servido (usado nos QR codes).
-#                 A porta 8082 é um palpite: ajuste para a porta real.
+# APP_DEEP_LINK : endereço público do site (usado nos QR codes e links de convite).
 environment:
   - name: API_BASE_URL
     value: "https://calculacontaapi.onrender.com/bill-calculator"
   - name: APP_DEEP_LINK
-    value: "http://kino.tail3f613f.ts.net:8082/"
+    value: "https://rachamesa-vercel.vercel.app/"

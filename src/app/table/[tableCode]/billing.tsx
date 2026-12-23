@@ -8,10 +8,10 @@ import { LoadingScreen } from "@/components/LoadingScreen";
 import { useBaseStyle } from "@/contexts/StyleContext";
 import { useTable } from "@/contexts/TableContext";
 import { usePolling } from "@/hooks/usePolling";
+import { useTableService } from "@/hooks/useTableService";
 import { Client } from "@/models/Client";
 import { Order } from "@/models/Order";
-import { ClientService } from "@/services/clientService";
-import { OrderService } from "@/services/orderService";
+import { openTable } from "@/services/api";
 import { TableService } from "@/services/tableService";
 import { TableSessionService } from "@/services/tableSessionService";
 import { asApiException, handleError } from "@/utils/handleError";
@@ -45,7 +45,11 @@ export default function Billing() {
         string[]
     >([]);
 
-    const [billingService, setBillingService] = useState(0);
+    const {
+        servicePercent: billingService,
+        changeService: setBillingService,
+        serviceVersion,
+    } = useTableService(table, setTable);
     const [personalTotal, setPersonalTotal] = useState(0);
     const [combinedTotal, setCombinedTotal] = useState(0);
 
@@ -76,13 +80,12 @@ export default function Billing() {
                 });
             }
 
-            let currentTable = tableRef.current;
+            await openTable(tableCode);
 
-            if (
-                !currentTable ||
-                currentTable.code?.toUpperCase() !== String(tableCode).toUpperCase()
-            ) {
-                currentTable = await TableService.getTableDataByCode(tableCode);
+            const state = await TableService.getTableStateByCode(tableCode);
+            const currentTable = state.table;
+
+            if (!isSameData(tableRef.current, currentTable)) {
                 setTable(currentTable);
             }
 
@@ -102,14 +105,8 @@ export default function Billing() {
             }
 
             setSessionClientId(session.clientId);
-
-            const [clients, orders] = await Promise.all([
-                ClientService.getTableClients(currentTable.tableId),
-                OrderService.getOrdersByTableId(currentTable.tableId),
-            ]);
-
-            setTableClients((current) => isSameData(current, clients) ? current : clients);
-            setOrderList((current) => isSameData(current, orders) ? current : orders);
+            setTableClients((current) => isSameData(current, state.clients) ? current : state.clients);
+            setOrderList((current) => isSameData(current, state.orders) ? current : state.orders);
             hasLoaded.current = true;
         } catch (error) {
             if (asApiException(error)?.isNotFound) {
@@ -137,24 +134,26 @@ export default function Billing() {
     // carregamento. Só troca o estado se algo mudou, para não re-renderizar
     // (nem atrapalhar quem está digitando o serviço) a cada consulta.
     const syncBilling = useCallback(async () => {
-        const tableId = table?.tableId;
-
-        if (!tableId) {
+        if (!table?.tableId) {
             return;
         }
 
-        const [clients, orders] = await Promise.all([
-            ClientService.getTableClients(tableId),
-            OrderService.getOrdersByTableId(tableId),
-        ]);
+        const version = serviceVersion.current;
+        const state = await TableService.getTableStateByCode(tableCode);
+        const freshTable = state.table;
+
+        // Traz o serviço alterado por outra pessoa, sem desfazer o que mudou aqui.
+        if (version === serviceVersion.current && !isSameData(tableRef.current, freshTable)) {
+            setTable(freshTable);
+        }
 
         setTableClients((current) =>
-            isSameData(current, clients) ? current : clients
+            isSameData(current, state.clients) ? current : state.clients
         );
         setOrderList((current) =>
-            isSameData(current, orders) ? current : orders
+            isSameData(current, state.orders) ? current : state.orders
         );
-    }, [table?.tableId]);
+    }, [table?.tableId, tableCode, setTable, serviceVersion]);
 
     usePolling(syncBilling, {
         enabled: !loading.status && !!table?.tableId,
@@ -557,15 +556,6 @@ export default function Billing() {
                     </View>
 
                     <View style={{ width: "100%", alignItems: "center", gap: 12, marginTop: 20 }}>
-                        <BillSummary
-                            ref={summaryRef}
-                            tableName={table?.name ?? ""}
-                            subtotal={subtotal}
-                            servicePercent={billingService}
-                            total={total}
-                            rows={summaryRows}
-                        />
-
                         <ThemedButton
                             title="Compartilhar conta"
                             onPress={() => handleShareSummary("share")}
@@ -580,6 +570,22 @@ export default function Billing() {
                 </View>
 
             </KeyboardAwareScrollView>
+            {/* Fora da tela: existe só para virar a imagem compartilhada ou salva. */}
+            <View
+                pointerEvents="none"
+                accessibilityElementsHidden
+                importantForAccessibility="no-hide-descendants"
+                style={{ position: "absolute", left: -10000, top: 0, width: 360 }}
+            >
+                <BillSummary
+                    ref={summaryRef}
+                    tableName={table?.name ?? ""}
+                    subtotal={subtotal}
+                    servicePercent={billingService}
+                    total={total}
+                    rows={summaryRows}
+                />
+            </View>
             <KeyboardToolbar opacity="00" />
         </View>
     );

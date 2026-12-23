@@ -1,11 +1,12 @@
 import { Background } from "@/components/background";
 import { CustomMenu } from "@/components/CustomMenu";
-import { showSuccess } from "@/components/CustomToast";
+import { showSuccess, showToast } from "@/components/CustomToast";
 import { ThemedButton } from "@/components/button";
 import { LoadingScreen } from "@/components/LoadingScreen";
 import { OrderItemBox } from "@/components/orderItemBox";
 import { PullToRefreshScrollView } from "@/components/PullToRefreshScrollView";
 import { SquareButton } from "@/components/squareButton";
+import ErrorEnum from "@/constants/errorEnum";
 import { useBaseStyle } from "@/contexts/StyleContext";
 import { useTable } from "@/contexts/TableContext";
 import { usePolling } from "@/hooks/usePolling";
@@ -14,6 +15,7 @@ import { Order } from "@/models/Order";
 import { ClientService } from "@/services/clientService";
 import { OrderService } from "@/services/orderService";
 import { registerForPushNotifications } from "@/services/pushService";
+import { openTable } from "@/services/api";
 import { TableService } from "@/services/tableService";
 import { TableSessionService } from "@/services/tableSessionService";
 import { asApiException, handleError } from "@/utils/handleError";
@@ -53,6 +55,7 @@ export default function TableRoom() {
 
    const [filter, setFilter] = useState(false);
    const [menuVisible, setMenuVisible] = useState(false);
+   const [offline, setOffline] = useState(false);
    const displayedOrderList = filter
       ? orderList.filter((order) =>
          order.clients.some(
@@ -82,24 +85,17 @@ export default function TableRoom() {
             });
          }
 
-         const freshTable = await TableService.getTableDataByCode(tableCode);
+         await openTable(tableCode);
+         const state = await TableService.getTableStateByCode(tableCode);
+         const freshTable = state.table;
 
          if (!cached || !isSameData(table, freshTable)) {
             setTable(freshTable);
          }
 
-         OrderService.getOrdersByTableId(freshTable.tableId!)
-            .then((freshOrders) => {
-               setOrderList((current) =>
-                  isSameData(current, freshOrders) ? current : freshOrders
-               );
-            })
-            .catch((error) => {
-               handleError(error, "Não foi possível carregar os pedidos");
-            })
-            .finally(() => {
-               setLoading({ status: false, message: "" });
-            });
+         setOrderList((current) =>
+            isSameData(current, state.orders) ? current : state.orders
+         );
 
          const session = await TableSessionService.get();
          if (
@@ -135,8 +131,7 @@ export default function TableRoom() {
       } catch (error) {
          if (asApiException(error)?.isNotFound) {
             // Só aqui a mesa realmente não existe mais.
-            handleError(error, "Esta mesa não está mais disponível");
-            router.replace("/table/join");
+            notifyTableDeleted();
          } else {
             // Sem conexão ou falha do servidor: fica na tela e permite tentar de novo.
             handleError(error, "Não foi possível entrar na mesa");
@@ -155,6 +150,23 @@ export default function TableRoom() {
    // começou antes da alteração traz dados antigos e é descartada.
    const localChangeVersion = useRef(0);
 
+   // A mesa pode ser apagada (expiração) com a tela aberta: avisa uma vez e sai.
+   const tableGoneNotified = useRef(false);
+   const notifyTableDeleted = useCallback(() => {
+      if (tableGoneNotified.current) {
+         return;
+      }
+      tableGoneNotified.current = true;
+
+      void TableSessionService.clear();
+      showToast(
+         ErrorEnum.INFO.toastType,
+         ErrorEnum.INFO.description,
+         "Esta mesa não está mais disponível."
+      );
+      router.replace("/table/join");
+   }, []);
+
    // Busca a mesa e os pedidos sem overlay de carregamento e só atualiza o
    // estado se algo mudou. Lança erro em caso de falha (quem chama decide
    // se mostra ou não).
@@ -165,25 +177,39 @@ export default function TableRoom() {
 
       const version = localChangeVersion.current;
 
-      const [freshTable, freshOrders] = await Promise.all([
-         TableService.getTableDataByCode(tableCode),
-         OrderService.getOrdersByTableId(table.tableId),
-      ]);
+      try {
+         const state = await TableService.getTableStateByCode(tableCode);
+         const freshTable = state.table;
+         const freshOrders = state.orders;
 
-      if (version !== localChangeVersion.current) {
-         return;
+         if (version !== localChangeVersion.current) {
+            return;
+         }
+
+         // O menu reinicia os campos de edição quando `table` muda; por isso só
+         // troca a referência se os dados mudaram.
+         if (!isSameData(table, freshTable)) {
+            setTable(freshTable);
+         }
+
+         setOrderList((current) =>
+            isSameData(current, freshOrders) ? current : freshOrders
+         );
+
+         setOffline(false);
+      } catch (error) {
+         const apiError = asApiException(error);
+
+         if (apiError?.isNotFound) {
+            notifyTableDeleted();
+         } else if (apiError?.kind === "network" || apiError?.kind === "timeout") {
+            // Falha de conexão: avisa na tela em vez de ficar em silêncio.
+            setOffline(true);
+         }
+
+         throw error;
       }
-
-      // O menu reinicia os campos de edição quando `table` muda; por isso só
-      // troca a referência se os dados mudaram.
-      if (!isSameData(table, freshTable)) {
-         setTable(freshTable);
-      }
-
-      setOrderList((current) =>
-         isSameData(current, freshOrders) ? current : freshOrders
-      );
-   }, [table, tableCode, setTable]);
+   }, [table, tableCode, setTable, notifyTableDeleted]);
 
    // Atualização manual (puxar a tela): mostra o erro, ao contrário do polling.
    const handlePullRefresh = useCallback(async () => {
@@ -307,6 +333,17 @@ export default function TableRoom() {
                      alignItems: "center",
                      flexGrow: 1,
                   }}>
+                     {offline && (
+                        <Text
+                           style={{
+                              color: baseStyle.theme.warningIcon,
+                              textAlign: "center",
+                              marginBottom: 10,
+                           }}
+                        >
+                           Sem conexão. Os dados podem estar desatualizados.
+                        </Text>
+                     )}
                      <View style={[baseStyle.style.orderBoxContainer, { height: "100%", alignItems: "center", justifyContent: "center" }]}>
                         {displayedOrderList.length === 0 ? (
                            <Text style={[baseStyle.style.headerTitleStyle]}>

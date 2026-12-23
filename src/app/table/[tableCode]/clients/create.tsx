@@ -5,7 +5,7 @@ import { showError } from "@/components/CustomToast";
 import ErrorEnum from "@/constants/errorEnum";
 import { useBaseStyle } from "@/contexts/StyleContext";
 import { useTable } from "@/contexts/TableContext";
-import { ClientRegisterRequest } from "@/models/ClientRegisterRequest";
+import { openTable } from "@/services/api";
 import { ClientService } from "@/services/clientService";
 import { TableService } from "@/services/tableService";
 import { handleError } from "@/utils/handleError";
@@ -15,8 +15,11 @@ import { ActivityIndicator, Text, TextInput, View } from "react-native";
 import { KeyboardAwareScrollView, KeyboardToolbar } from "react-native-keyboard-controller";
 
 export default function registerClients() {
-    const { tableCode } = useLocalSearchParams<{
+    // quantity e tableName vêm do menu "Editar mesa"; nada é gravado até o botão.
+    const { tableCode, quantity, tableName } = useLocalSearchParams<{
         tableCode: string;
+        quantity?: string;
+        tableName?: string;
     }>();
 
     const baseStyle = useBaseStyle();
@@ -33,7 +36,8 @@ export default function registerClients() {
     useEffect(() => {
         setLoading({ status: true, message: "Recuperando mesa" });
 
-        TableService.getTableDataByCode(tableCode)
+        openTable(tableCode)
+            .then(() => TableService.getTableDataByCode(tableCode))
             .then((table) => {
                 setTable(table);
 
@@ -47,7 +51,7 @@ export default function registerClients() {
 
                 return ClientService.getTableClients(table.tableId).then(
                     (clientList) => {
-                        setNewClientQuantity(table.clientQuantity - clientList.length)
+                        setNewClientQuantity((Number(quantity) || table.clientQuantity) - clientList.length)
                         setInitialIndex(clientList.length + 1)
                     }
                 );
@@ -149,52 +153,28 @@ export default function registerClients() {
                                             message: "Cadastrando clientes",
                                         });
 
-                                        let registered = 0;
-
                                         try {
                                             if (!table?.tableId) {
                                                 throw new Error("Mesa sem identificador");
                                             }
 
-                                            for (const name of names) {
-                                                const request: ClientRegisterRequest = {
-                                                    name: name.trim(),
-                                                    clientId: null,
-                                                };
-
-                                                const created = await ClientService.registerClient(
-                                                    request,
-                                                    table.tableId
-                                                );
-
-                                                if (!created) {
-                                                    throw new Error("Cliente não foi cadastrado");
-                                                }
-
-                                                registered++;
-                                            }
-
-                                            router.replace({
-                                                pathname: "/table/[tableCode]",
-                                                params: {
-                                                    tableCode,
-                                                },
+                                            await TableService.updateTable({
+                                                tableId: table.tableId,
+                                                tableName: tableName ?? table.name,
+                                                clientQuantity: Number(quantity) || table.clientQuantity,
+                                                clientNames: names.map((name) => name.trim()),
                                             });
-                                        } catch (error) {
-                                            if (registered > 0) {
-                                                // Mantém na tela só quem ainda não foi cadastrado,
-                                                // para que tentar de novo não duplique clientes.
-                                                setClientNames((current) => current.slice(registered));
-                                                setNewClientQuantity((current) => current - registered);
-                                                setInitialIndex((current) => current + registered);
-                                            }
 
-                                            handleError(
-                                                error,
-                                                registered > 0
-                                                    ? `Só ${registered} cliente(s) foram cadastrados`
-                                                    : "Não foi possível cadastrar os clientes"
-                                            );
+                                            if (router.canGoBack()) {
+                                                router.back();
+                                            } else {
+                                                router.replace({
+                                                    pathname: "/table/[tableCode]",
+                                                    params: { tableCode },
+                                                });
+                                            }
+                                        } catch (error) {
+                                            handleError(error, "Não foi possível cadastrar as pessoas");
                                         } finally {
                                             setLoading({
                                                 status: false,

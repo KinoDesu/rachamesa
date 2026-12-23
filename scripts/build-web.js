@@ -56,6 +56,13 @@ if (!fs.existsSync(path.join(distPath, "index.html"))) {
     process.exit(1);
 }
 
+// Arquivos estáticos de raiz (ex.: .well-known/ dos app links) vão para o site.
+const publicPath = path.resolve("public");
+
+if (fs.existsSync(publicPath)) {
+    fs.cpSync(publicPath, distPath, { recursive: true });
+}
+
 // 1. Prepara .vercel/output/static com os arquivos exportados
 console.log("\n▲ Gerando .vercel/output...");
 fs.mkdirSync(vercelStaticPath, { recursive: true });

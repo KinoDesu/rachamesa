@@ -6,6 +6,7 @@ import { QRCodeScanner } from "@/components/QRCodeScanner";
 import ErrorEnum from "@/constants/errorEnum";
 import { useBaseStyle } from "@/contexts/StyleContext";
 import { useTable } from "@/contexts/TableContext";
+import { openTable } from "@/services/api";
 import { TableService } from "@/services/tableService";
 import { TableSessionService } from "@/services/tableSessionService";
 import { asApiException, handleError } from "@/utils/handleError";
@@ -48,6 +49,7 @@ export default function JoinTable() {
                 return;
             }
 
+            await openTable(session.tableCode);
             const table = await TableService.getTableDataByCode(session.tableCode);
             setTable(table);
             setSessionClientId(session.clientId ?? "");
@@ -81,10 +83,11 @@ export default function JoinTable() {
             return;
         }
 
-        if (tableCode.length !== 5) {
+        // Mesas criadas antes da mudança ainda têm código de 5.
+        if (tableCode.length !== 5 && tableCode.length !== 6) {
             showError(
                 ErrorEnum.WARNING.description,
-                "O código da mesa tem 5 caracteres."
+                "O código da mesa tem 6 caracteres."
             );
             return;
         }
@@ -160,7 +163,7 @@ export default function JoinTable() {
                                 onChangeText={(newValue) =>
                                     setTableCode(newValue)
                                 }
-                                maxLength={5}
+                                maxLength={6}
                             />
 
                             {loading.status ? (

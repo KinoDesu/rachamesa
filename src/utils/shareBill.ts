@@ -52,7 +52,7 @@ export async function saveBillImage(ref: RefObject<SummaryViewRef | null>, fileN
         return false;
     }
 
-    await MediaLibrary.saveToLibraryAsync(uri);
+    await MediaLibrary.Asset.create(uri);
 
     return true;
 }

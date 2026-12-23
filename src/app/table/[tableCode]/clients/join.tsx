@@ -7,7 +7,7 @@ import { useSession } from "@/contexts/SessionContext";
 import { useBaseStyle } from "@/contexts/StyleContext";
 import { useTable } from "@/contexts/TableContext";
 import { Client } from "@/models/Client";
-import { ClientService } from "@/services/clientService";
+import { openTable } from "@/services/api";
 import { TableService } from "@/services/tableService";
 import { handleError } from "@/utils/handleError";
 import { router, useLocalSearchParams } from "expo-router";
@@ -43,11 +43,10 @@ export default function joinClient() {
                 message: "Carregando mesa",
             });
 
-            const table = await TableService.getTableDataByCode(tableCode)
-            setTable(table);
-
-            const clientList = await ClientService.getTableClients(table.tableId!);
-            setClientList(clientList);
+            await openTable(tableCode);
+            const state = await TableService.getTableStateByCode(tableCode);
+            setTable(state.table);
+            setClientList(state.clients);
 
         } catch (error) {
             handleError(error, "Não foi possível carregar a mesa");
