@@ -39,6 +39,7 @@ export default function RootLayout() {
               }}>
                 <Stack.Screen name="index" options={{ title: "Home", headerShown: false }} />
                 <Stack.Screen name="table/create" options={{ title: "Criar uma mesa" }} />
+                <Stack.Screen name="table/participants" options={{ title: "Registrar clientes" }} />
                 <Stack.Screen name="table/join" options={{ title: "Sentar-se à mesa" }} />
                 <Stack.Screen name="table/[tableCode]/index" options={{ title: "" }} />
                 <Stack.Screen name="table/[tableCode]/clients/create" options={{ title: "Registrar clientes" }} />

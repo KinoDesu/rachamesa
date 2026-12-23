@@ -8,6 +8,7 @@ import { LoadingScreen } from "@/components/LoadingScreen";
 import { useBaseStyle } from "@/contexts/StyleContext";
 import { useTable } from "@/contexts/TableContext";
 import { usePolling } from "@/hooks/usePolling";
+import { useTableService } from "@/hooks/useTableService";
 import { Client } from "@/models/Client";
 import { Order } from "@/models/Order";
 import { ClientService } from "@/services/clientService";
@@ -46,7 +47,11 @@ export default function Billing() {
         string[]
     >([]);
 
-    const [billingService, setBillingService] = useState(0);
+    const {
+        servicePercent: billingService,
+        changeService: setBillingService,
+        serviceVersion,
+    } = useTableService(table, setTable);
     const [personalTotal, setPersonalTotal] = useState(0);
     const [combinedTotal, setCombinedTotal] = useState(0);
 
@@ -79,13 +84,9 @@ export default function Billing() {
 
             await openTable(tableCode);
 
-            let currentTable = tableRef.current;
+            const currentTable = await TableService.getTableDataByCode(tableCode);
 
-            if (
-                !currentTable ||
-                currentTable.code?.toUpperCase() !== String(tableCode).toUpperCase()
-            ) {
-                currentTable = await TableService.getTableDataByCode(tableCode);
+            if (!isSameData(tableRef.current, currentTable)) {
                 setTable(currentTable);
             }
 
@@ -146,10 +147,18 @@ export default function Billing() {
             return;
         }
 
-        const [clients, orders] = await Promise.all([
+        const version = serviceVersion.current;
+
+        const [freshTable, clients, orders] = await Promise.all([
+            TableService.getTableDataByCode(tableCode),
             ClientService.getTableClients(tableId),
             OrderService.getOrdersByTableId(tableId),
         ]);
+
+        // Traz o serviço alterado por outra pessoa, sem desfazer o que mudou aqui.
+        if (version === serviceVersion.current && !isSameData(tableRef.current, freshTable)) {
+            setTable(freshTable);
+        }
 
         setTableClients((current) =>
             isSameData(current, clients) ? current : clients
@@ -157,7 +166,7 @@ export default function Billing() {
         setOrderList((current) =>
             isSameData(current, orders) ? current : orders
         );
-    }, [table?.tableId]);
+    }, [table?.tableId, tableCode, setTable, serviceVersion]);
 
     usePolling(syncBilling, {
         enabled: !loading.status && !!table?.tableId,
@@ -560,15 +569,6 @@ export default function Billing() {
                     </View>
 
                     <View style={{ width: "100%", alignItems: "center", gap: 12, marginTop: 20 }}>
-                        <BillSummary
-                            ref={summaryRef}
-                            tableName={table?.name ?? ""}
-                            subtotal={subtotal}
-                            servicePercent={billingService}
-                            total={total}
-                            rows={summaryRows}
-                        />
-
                         <ThemedButton
                             title="Compartilhar conta"
                             onPress={() => handleShareSummary("share")}
@@ -583,6 +583,22 @@ export default function Billing() {
                 </View>
 
             </KeyboardAwareScrollView>
+            {/* Fora da tela: existe só para virar a imagem compartilhada ou salva. */}
+            <View
+                pointerEvents="none"
+                accessibilityElementsHidden
+                importantForAccessibility="no-hide-descendants"
+                style={{ position: "absolute", left: -10000, top: 0, width: 360 }}
+            >
+                <BillSummary
+                    ref={summaryRef}
+                    tableName={table?.name ?? ""}
+                    subtotal={subtotal}
+                    servicePercent={billingService}
+                    total={total}
+                    rows={summaryRows}
+                />
+            </View>
             <KeyboardToolbar opacity="00" />
         </View>
     );

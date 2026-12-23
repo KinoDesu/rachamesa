@@ -13,6 +13,15 @@ export class TableService {
         return response.data;
     }
 
+    static async updateService(tableId: string, servicePercent: number): Promise<Table> {
+        const response = await api.put<Table>(
+            `/table/${tableId}/service`,
+            { servicePercent }
+        );
+
+        return response.data;
+    }
+
     static async getQrCode(tableId: string): Promise<QrCode> {
         const response = await api.get<QrCode>(
             `/table/${tableId}/qrCode`
