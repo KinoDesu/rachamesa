@@ -30,6 +30,7 @@ export async function registerForPushNotifications(clientId: string): Promise<vo
             await Notifications.setNotificationChannelAsync("orders", {
                 name: "Pedidos",
                 importance: Notifications.AndroidImportance.HIGH,
+                lockscreenVisibility: Notifications.AndroidNotificationVisibility.PRIVATE,
             });
         }
 
